@@ -53,7 +53,8 @@ open class FramesArtWorker : LifecycleOwner {
     }
 
     private fun getSelectedCollections(prefs: Preferences): List<String> =
-        prefs.muzeiCollections.split(",").map { it.trim() }.distinct()
+        // Blank names are left out, so an empty selection means every collection
+        prefs.muzeiCollections.split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinct()
 
     private fun postWallpapers(context: Context, wallpapers: ArrayList<Wallpaper>) {
         val client: String by lazy { "${context.packageName}.muzei" }
