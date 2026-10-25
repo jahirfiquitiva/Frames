@@ -12,7 +12,6 @@ import com.github.javiersantos.piracychecker.piracyChecker
 import dev.jahir.frames.R
 import dev.jahir.frames.data.Preferences
 import dev.jahir.frames.extensions.context.getAppName
-import dev.jahir.frames.extensions.context.isUpdate
 import dev.jahir.frames.extensions.context.openLink
 import dev.jahir.frames.extensions.context.string
 import dev.jahir.frames.extensions.fragments.mdDialog

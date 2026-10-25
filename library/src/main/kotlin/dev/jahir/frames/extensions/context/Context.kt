@@ -274,13 +274,6 @@ val Context.isFirstRun: Boolean
         }
     }
 
-val Context.isUpdate: Boolean
-    get() {
-        val prevVersion = preferences.lastVersion
-        preferences.lastVersion = currentVersionCode
-        return currentVersionCode > prevVersion
-    }
-
 fun Context.compliesWithMinTime(time: Long): Boolean =
     System.currentTimeMillis() - firstInstallTime > time
 
