@@ -46,7 +46,8 @@ open class WallpapersDataViewModel(application: Application) : AndroidViewModel(
     internal var errorListener: ((error: DataError) -> Unit)? = null
 
     open fun internalTransformWallpapersToCollections(wallpapers: List<Wallpaper>): List<Collection> {
-        val collectionsMap: MutableMap<String, CollectionWithWallpapers> = hashMapOf()
+        // Insertion order, so collections show in the order they first appear in the JSON
+        val collectionsMap: MutableMap<String, CollectionWithWallpapers> = linkedMapOf()
         wallpapers.forEach { wallpaper ->
             val wallpaperCollections = (wallpaper.collections ?: "").replace("|", ",")
                 .split(",")
