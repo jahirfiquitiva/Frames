@@ -1,5 +1,7 @@
 package dev.jahir.frames.ui.activities.base
 
+import android.view.View
+import android.view.ViewGroup
 import androidx.appcompat.app.AlertDialog
 import com.github.javiersantos.piracychecker.PiracyChecker
 import com.github.javiersantos.piracychecker.allow
@@ -20,7 +22,6 @@ import dev.jahir.frames.extensions.fragments.negativeButton
 import dev.jahir.frames.extensions.fragments.positiveButton
 import dev.jahir.frames.extensions.fragments.title
 import dev.jahir.frames.extensions.resources.hasContent
-import dev.jahir.frames.extensions.utils.postDelayed
 import dev.jahir.frames.extensions.views.snackbar
 
 abstract class BaseLicenseCheckerActivity<out P : Preferences> : BaseChangelogDialogActivity<P>() {
@@ -31,6 +32,7 @@ abstract class BaseLicenseCheckerActivity<out P : Preferences> : BaseChangelogDi
     private var checker: PiracyChecker? = null
 
     private var licenseCheckDialog: AlertDialog? = null
+    private var licenseCheckCover: View? = null
 
     open fun amazonInstallsEnabled(): Boolean = false
     open fun checkLPF(): Boolean = true
@@ -39,7 +41,7 @@ abstract class BaseLicenseCheckerActivity<out P : Preferences> : BaseChangelogDi
 
     override fun setContentView(layoutResID: Int) {
         super.setContentView(layoutResID)
-        postDelayed(100) { startLicenseCheck() }
+        startLicenseCheck()
     }
 
     override fun onDestroy() {
@@ -59,24 +61,43 @@ abstract class BaseLicenseCheckerActivity<out P : Preferences> : BaseChangelogDi
 
     private fun startLicenseCheck(force: Boolean = false) {
         destroyChecker()
-        checker = getLicenseChecker()
-        checker?.let {
-            licenseCheckEnabled = true
-            if (isUpdate || !preferences.functionalDashboard || force) {
-                with(it) {
-                    callback {
-                        allow { showLicensedSnack(isUpdate, force) }
-                        doNotAllow { _, app -> showNotLicensedDialog(app) }
-                        onError { showLicenseErrorDialog() }
-                    }
-                    start()
-                }
-            }
-        } ?: run {
+        val newChecker = getLicenseChecker() ?: run {
             licenseCheckEnabled = false
             preferences.functionalDashboard = true
             if (isUpdate) showChangelog()
+            return
         }
+        checker = newChecker
+        licenseCheckEnabled = true
+        if (!isUpdate && preferences.functionalDashboard && !force) return
+        // Users who passed a check before keep using the app while it runs again after an update
+        if (!preferences.functionalDashboard) showLicenseCheckCover()
+        with(newChecker) {
+            callback {
+                allow { showLicensedSnack(isUpdate, force) }
+                doNotAllow { _, app -> showNotLicensedDialog(app) }
+                onError { showLicenseErrorDialog() }
+            }
+        }
+        // Started once the layout is attached, so the snackbar and dialogs it shows have a window
+        window.decorView.post {
+            if (checker === newChecker && !isFinishing && !isDestroyed) newChecker.start()
+        }
+    }
+
+    private fun showLicenseCheckCover() {
+        if (licenseCheckCover != null) return
+        val content = findViewById<ViewGroup>(android.R.id.content) ?: return
+        licenseCheckCover = layoutInflater.inflate(R.layout.view_license_check, content, false)
+            .also {
+                content.addView(it)
+                it.requestFocus()
+            }
+    }
+
+    private fun hideLicenseCheckCover() {
+        licenseCheckCover?.let { (it.parent as? ViewGroup)?.removeView(it) }
+        licenseCheckCover = null
     }
 
     // Not really needed to override
@@ -95,6 +116,7 @@ abstract class BaseLicenseCheckerActivity<out P : Preferences> : BaseChangelogDi
 
     private fun showLicensedSnack(update: Boolean, force: Boolean = false) {
         licenseCheckDialog?.dismiss()
+        hideLicenseCheckCover()
         preferences.functionalDashboard = true
         if (!update || force) {
             currentSnackbar =
@@ -118,53 +140,32 @@ abstract class BaseLicenseCheckerActivity<out P : Preferences> : BaseChangelogDi
         } else {
             string(R.string.license_invalid_content_ungenuine_installation, getAppName())
         }
+        showLicenseCheckCover()
         licenseCheckDialog = mdDialog {
             title(R.string.license_invalid_title)
             message(content)
-            positiveButton(android.R.string.ok) {
-                preferences.functionalDashboard = false
-                finish()
-            }
+            positiveButton(R.string.close) { finish() }
             negativeButton(R.string.get) {
-                preferences.functionalDashboard = false
                 openLink(PLAY_STORE_LINK_PREFIX + packageName)
                 finish()
             }
         }
-        licenseCheckDialog?.setOnDismissListener {
-            preferences.functionalDashboard = false
-            finish()
-        }
-        licenseCheckDialog?.setOnCancelListener {
-            preferences.functionalDashboard = false
-            finish()
-        }
+        // The app is not usable without a license, so the only ways out are the buttons
+        licenseCheckDialog?.setCancelable(false)
         licenseCheckDialog?.show()
     }
 
     private fun showLicenseErrorDialog() {
         licenseCheckDialog?.dismiss()
         preferences.functionalDashboard = false
+        showLicenseCheckCover()
         licenseCheckDialog = mdDialog {
             title(R.string.error)
             message(R.string.license_error_content)
-            positiveButton(android.R.string.ok) {
-                preferences.functionalDashboard = false
-                finish()
-            }
-            negativeButton(R.string.try_now) {
-                preferences.functionalDashboard = false
-                startLicenseCheck(true)
-            }
+            positiveButton(R.string.close) { finish() }
+            negativeButton(R.string.try_now) { startLicenseCheck(true) }
         }
-        licenseCheckDialog?.setOnDismissListener {
-            preferences.functionalDashboard = false
-            finish()
-        }
-        licenseCheckDialog?.setOnCancelListener {
-            preferences.functionalDashboard = false
-            finish()
-        }
+        licenseCheckDialog?.setCancelable(false)
         licenseCheckDialog?.show()
     }
 
