@@ -160,6 +160,7 @@ class WallpaperApplier(context: Context, params: WorkerParameters) :
                 APPLY_OPTION_KEY to applyOption
             )
             return OneTimeWorkRequest.Builder(WallpaperApplier::class.java)
+                .addTag(WallpaperDownloader.WALLPAPER_WORK_TAG)
                 .setConstraints(constraints)
                 .setInputData(data)
                 .build()

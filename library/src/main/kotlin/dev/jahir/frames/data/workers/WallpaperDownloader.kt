@@ -144,6 +144,9 @@ class WallpaperDownloader(context: Context, params: WorkerParameters) :
         internal const val DOWNLOAD_FILE_EXISTED = "download_file_existed"
         internal const val DOWNLOAD_IS_LOCAL = "download_is_local"
 
+        /** Tags every download and apply request, so cancelling them leaves the app's other work alone */
+        internal const val WALLPAPER_WORK_TAG = "frames_wallpaper_work"
+
         fun buildRequest(url: String): OneTimeWorkRequest? {
             if (!url.hasContent()) return null
             val isLocalFile = url.startsWith("file://")
@@ -155,6 +158,7 @@ class WallpaperDownloader(context: Context, params: WorkerParameters) :
                     )
                     .build()
                 OneTimeWorkRequest.Builder(WallpaperDownloader::class.java)
+                    .addTag(WALLPAPER_WORK_TAG)
                     .setConstraints(constraints)
                     .setInputData(
                         workDataOf(

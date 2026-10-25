@@ -60,8 +60,7 @@ abstract class BaseWallpaperFetcherActivity<out P : Preferences> :
 
     fun cancelWorkManagerTasks() {
         try {
-            workManager.cancelAllWork()
-            workManager.pruneWork()
+            workManager.cancelAllWorkByTag(WallpaperDownloader.WALLPAPER_WORK_TAG)
         } catch (_: Exception) {
         }
     }
