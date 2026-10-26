@@ -1,6 +1,5 @@
 package dev.jahir.frames.ui.fragments
 
-import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -170,10 +169,8 @@ open class WallpapersFragment : BaseFramesFragment<Wallpaper>() {
 
     override fun getTargetActivityIntent(): Intent = Intent(activity, ViewerActivity::class.java)
 
-    @SuppressLint("NotifyDataSetChanged")
     open fun notifyCanModifyFavorites(canModify: Boolean = true) {
         wallsAdapter.canModifyFavorites = canModify
-        wallsAdapter.notifyDataSetChanged()
     }
 
     override fun getEmptyText(): Int =

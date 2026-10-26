@@ -1,8 +1,8 @@
 package dev.jahir.frames.ui.adapters
 
-import android.annotation.SuppressLint
 import android.view.ViewGroup
-import androidx.recyclerview.widget.RecyclerView
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import dev.jahir.frames.R
 import dev.jahir.frames.data.models.Collection
 import dev.jahir.frames.extensions.context.boolean
@@ -10,17 +10,15 @@ import dev.jahir.frames.extensions.views.inflate
 import dev.jahir.frames.ui.viewholders.CollectionViewHolder
 
 class CollectionsAdapter(private val onClick: ((collection: Collection) -> Unit)? = null) :
-    RecyclerView.Adapter<CollectionViewHolder>() {
+    ListAdapter<Collection, CollectionViewHolder>(CollectionsDiffCallback) {
 
-    var collections: List<Collection> = emptyList()
-        @SuppressLint("NotifyDataSetChanged")
-        set(value) {
-            field = value
-            notifyDataSetChanged()
-        }
+    var collections: List<Collection>
+        get() = currentList
+        // A copy, because callers pass lists they change later, and the diff needs the old one
+        set(value) = submitList(value.toList())
 
     override fun onBindViewHolder(holder: CollectionViewHolder, position: Int) {
-        holder.bind(collections[position], onClick)
+        holder.bind(getItem(position), onClick)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): CollectionViewHolder {
@@ -33,5 +31,14 @@ class CollectionsAdapter(private val onClick: ((collection: Collection) -> Unit)
         )
     }
 
-    override fun getItemCount(): Int = collections.size
+    private object CollectionsDiffCallback : DiffUtil.ItemCallback<Collection>() {
+        override fun areItemsTheSame(oldItem: Collection, newItem: Collection): Boolean =
+            oldItem.name == newItem.name
+
+        // Collection is not a data class, so its shown values are compared one by one
+        override fun areContentsTheSame(oldItem: Collection, newItem: Collection): Boolean =
+            oldItem.displayName == newItem.displayName &&
+                    oldItem.count == newItem.count &&
+                    oldItem.cover?.url == newItem.cover?.url
+    }
 }

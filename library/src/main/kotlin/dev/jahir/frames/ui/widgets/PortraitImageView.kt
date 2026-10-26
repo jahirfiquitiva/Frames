@@ -35,6 +35,8 @@ open class PortraitImageView @JvmOverloads constructor(
     private val overlayGradientBounds: RectF = RectF()
     private val overlayGradientPath: Path = Path()
     private var gradientColors: IntArray = intArrayOf(0x80000000.toInt(), 0x33000000, 0x00000000)
+    private val defaultGradientColors: IntArray = gradientColors
+    private var defaultOverlayColor: Int = Color.TRANSPARENT
 
     init {
         init(context, attributeSet)
@@ -44,9 +46,9 @@ open class PortraitImageView @JvmOverloads constructor(
         val a = context.obtainStyledAttributes(attributeSet, R.styleable.PortraitImageView, 0, 0)
         try {
             heightMultiplier = a.getFloat(R.styleable.PortraitImageView_heightMultiplier, 1.25F)
-            setOverlayColor(
+            defaultOverlayColor =
                 a.getColor(R.styleable.PortraitImageView_overlayColor, Color.TRANSPARENT)
-            )
+            setOverlayColor(defaultOverlayColor)
         } finally {
             a.recycle()
         }
@@ -60,6 +62,12 @@ open class PortraitImageView @JvmOverloads constructor(
         gradientColors = colors
         updateGradientParams()
         invalidate()
+    }
+
+    /** Puts back the overlay and gradient colors from the layout, before showing another picture */
+    fun resetColors() {
+        setOverlayColor(defaultOverlayColor)
+        setGradientColors(defaultGradientColors)
     }
 
     override fun onAttachedToWindow() {

@@ -1,8 +1,11 @@
 package dev.jahir.frames.ui.viewholders
 
+import android.content.res.ColorStateList
+import android.graphics.drawable.Drawable
 import android.view.View
 import android.widget.TextView
 import androidx.appcompat.widget.AppCompatImageView
+import coil3.dispose
 import dev.jahir.frames.R
 import dev.jahir.frames.data.models.Collection
 import dev.jahir.frames.extensions.context.boolean
@@ -18,11 +21,16 @@ class CollectionViewHolder(view: View) : PaletteGeneratorViewHolder(view) {
     private val title: TextView? by view.findView(R.id.collection_title)
     private val count: TextView? by view.findView(R.id.collection_count)
     private val detailsBackground: View? by view.findView(R.id.collection_details_background)
+    private val defaultDetailsBackground: Drawable? = detailsBackground?.background
+    private val defaultTitleColors: ColorStateList? = title?.textColors
+    private val defaultCountColors: ColorStateList? = count?.textColors
+    private var tileColorsApplied: Boolean = false
 
     fun bind(
         collection: Collection,
         onClick: ((collection: Collection) -> Unit)? = null
     ) {
+        if (tileColorsApplied) resetTileColors()
         title?.text = collection.displayName
         count?.text = collection.count.toString()
         itemView.setOnClickListener { onClick?.invoke(collection) }
@@ -31,9 +39,20 @@ class CollectionViewHolder(view: View) : PaletteGeneratorViewHolder(view) {
                 it.url,
                 it.thumbnail,
                 context.string(R.string.collections_placeholder),
-                onImageLoaded = generatePalette
+                onImageLoaded = paletteGenerator(it.url)
             )
+        } ?: run {
+            // A reused cell would otherwise keep the previous collection's picture
+            image?.dispose()
+            image?.setImageDrawable(null)
         }
+    }
+
+    private fun resetTileColors() {
+        detailsBackground?.background = defaultDetailsBackground
+        title?.setTextColor(defaultTitleColors)
+        count?.setTextColor(defaultCountColors)
+        tileColorsApplied = false
     }
 
     override fun doWithColors(bgColor: Int, textColor: Int) {
@@ -46,6 +65,7 @@ class CollectionViewHolder(view: View) : PaletteGeneratorViewHolder(view) {
         )
         title?.setTextColor(textColor)
         count?.setTextColor(textColor)
+        tileColorsApplied = true
     }
 
     companion object {

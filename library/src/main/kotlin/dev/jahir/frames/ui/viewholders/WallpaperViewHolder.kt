@@ -1,5 +1,6 @@
 package dev.jahir.frames.ui.viewholders
 
+import android.content.res.ColorStateList
 import android.view.View
 import android.widget.TextView
 import androidx.core.view.postDelayed
@@ -10,7 +11,6 @@ import dev.jahir.frames.data.models.Wallpaper
 import dev.jahir.frames.extensions.context.string
 import dev.jahir.frames.extensions.resources.dpToPx
 import dev.jahir.frames.extensions.resources.hasContent
-import dev.jahir.frames.extensions.resources.tint
 import dev.jahir.frames.extensions.resources.withAlpha
 import dev.jahir.frames.extensions.views.context
 import dev.jahir.frames.extensions.views.findView
@@ -31,6 +31,10 @@ class WallpaperViewHolder(view: View) : PaletteGeneratorViewHolder(view) {
     internal val favorite: FavoriteCheckbox? by view.findView(R.id.fav_button)
     private val detailsBackground: View? by view.findView(R.id.wallpaper_details_background)
 
+    private val defaultTitleColors: ColorStateList? = title?.textColors
+    private val defaultAuthorColors: ColorStateList? = author?.textColors
+    private var tileColorsApplied: Boolean = false
+
     fun bind(
         wallpaper: Wallpaper,
         canShowFavoritesButton: Boolean,
@@ -38,34 +42,56 @@ class WallpaperViewHolder(view: View) : PaletteGeneratorViewHolder(view) {
         onClick: (Wallpaper, WallpaperViewHolder) -> Unit,
         onFavClick: (Boolean, Wallpaper) -> Unit
     ) {
-        if (canShowFavoritesButton) {
-            favorite?.setOnCheckedChangeListener(null)
-            favorite?.isChecked = wallpaper.isInFavorites
-            favorite?.invalidate()
-            favorite?.canCheck = canModifyFavorites
-            favorite?.setOnClickListener { view ->
-                view.postDelayed(FAV_DELAY) {
-                    onFavClick(
-                        (view as? FavoriteCheckbox)?.isChecked ?: wallpaper.isInFavorites,
-                        wallpaper
-                    )
-                }
-            }
-            favorite?.onDisabledClickListener = { onFavClick(wallpaper.isInFavorites, wallpaper) }
-            favorite?.visible()
-        } else favorite?.gone()
+        if (tileColorsApplied) resetTileColors()
+        favorite?.isChecked = wallpaper.isInFavorites
+        // A reused cell shows the heart of its new wallpaper without playing the animation
+        favorite?.jumpDrawablesToCurrentState()
+        bindFavorite(wallpaper, canShowFavoritesButton, canModifyFavorites, onClick, onFavClick)
 
         card?.transitionName = ViewerActivity.TRANSITION_NAME
         title?.text = wallpaper.name
         author?.text = wallpaper.author
         author?.visibleIf(wallpaper.author.hasContent())
-        itemView.setOnClickListener { onClick(wallpaper, this) }
         image?.loadFramesPicResPlaceholder(
             wallpaper.url,
             wallpaper.thumbnail,
             context.string(R.string.wallpapers_placeholder),
-            onImageLoaded = generatePalette
+            onImageLoaded = paletteGenerator(wallpaper.url)
         )
+    }
+
+    /**
+     * Updates only the heart and the listeners, so the image is not loaded again. When the heart
+     * already shows the new state, because the user tapped it, its animation keeps playing.
+     */
+    fun bindFavorite(
+        wallpaper: Wallpaper,
+        canShowFavoritesButton: Boolean,
+        canModifyFavorites: Boolean,
+        onClick: (Wallpaper, WallpaperViewHolder) -> Unit,
+        onFavClick: (Boolean, Wallpaper) -> Unit
+    ) {
+        itemView.setOnClickListener { onClick(wallpaper, this) }
+        if (canShowFavoritesButton) {
+            if (favorite?.isChecked != wallpaper.isInFavorites)
+                favorite?.isChecked = wallpaper.isInFavorites
+            favorite?.canCheck = canModifyFavorites
+            favorite?.setOnClickListener { view ->
+                // Read now: by the time the delay ends, the cell may show another wallpaper
+                val checked = (view as? FavoriteCheckbox)?.isChecked ?: wallpaper.isInFavorites
+                view.postDelayed(FAV_DELAY) { onFavClick(checked, wallpaper) }
+            }
+            favorite?.onDisabledClickListener = { onFavClick(wallpaper.isInFavorites, wallpaper) }
+            favorite?.visible()
+        } else favorite?.gone()
+    }
+
+    private fun resetTileColors() {
+        image?.resetColors()
+        title?.setTextColor(defaultTitleColors)
+        author?.setTextColor(defaultAuthorColors)
+        favorite?.let { CompoundButtonCompat.setButtonTintList(it, null) }
+        tileColorsApplied = false
     }
 
     @Suppress("ConstantConditionIf")
@@ -78,10 +104,10 @@ class WallpaperViewHolder(view: View) : PaletteGeneratorViewHolder(view) {
         } else updateImageColors(bgColor)
         title?.setTextColor(textColor)
         author?.setTextColor(textColor)
-        favorite?.let { favBtn ->
-            favBtn.buttonDrawable =
-                CompoundButtonCompat.getButtonDrawable(favBtn)?.tint(textColor)
+        favorite?.let {
+            CompoundButtonCompat.setButtonTintList(it, ColorStateList.valueOf(textColor))
         }
+        tileColorsApplied = true
     }
 
     private fun updateImageColors(bgColor: Int) {
