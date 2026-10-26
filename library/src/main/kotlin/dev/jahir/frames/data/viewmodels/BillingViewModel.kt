@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
+import com.android.billingclient.api.AcknowledgePurchaseParams
 import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingClientStateListener
 import com.android.billingclient.api.BillingFlowParams
@@ -17,6 +18,7 @@ import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
+import com.android.billingclient.api.acknowledgePurchase
 import com.android.billingclient.api.consumePurchase
 import com.android.billingclient.api.queryPurchasesAsync
 import dev.jahir.frames.data.listeners.BillingProcessesListener
@@ -164,6 +166,18 @@ class BillingViewModel(application: Application) : AndroidViewModel(application)
                 if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
                     postPurchasesHistory(productType,
                         purchasesList.mapNotNull { purchase -> purchase.asDetailedPurchase() })
+                    // Purchases left unfinished, by a crash or by a pending payment that went
+                    // through later, are finished here, or Play refunds them after 3 days
+                    viewModelScope.launch {
+                        purchasesList
+                            .filter {
+                                it.purchaseState == Purchase.PurchaseState.PURCHASED &&
+                                        !it.isAcknowledged
+                            }
+                            .forEach {
+                                handlePurchase(it, productType == BillingClient.ProductType.SUBS)
+                            }
+                    }
                 }
             }
         }
@@ -177,58 +191,65 @@ class BillingViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    private suspend fun handlePurchase(purchase: Purchase) {
+    /**
+     * Subscriptions are acknowledged, everything else is consumed so it can be bought again.
+     * A pending purchase is only reported; Play sends it again once the payment goes through.
+     */
+    private suspend fun handlePurchase(purchase: Purchase, isSubscription: Boolean) {
         if (!isBillingClientReady) return
-        if (purchase.purchaseState == Purchase.PurchaseState.PURCHASED) {
-            // Consumable Purchases (Can be consumed and purchased multiple times)
-            try {
-                val consumeParams =
-                    ConsumeParams.newBuilder()
-                        .setPurchaseToken(purchase.purchaseToken)
-                        .build()
-                val consumeResult = withContext(IO) {
-                    billingClient?.consumePurchase(consumeParams)
-                }
-                consumeResult?.billingResult?.let {
-                    if (it.responseCode == BillingClient.BillingResponseCode.OK) {
-                        billingProcessesListener?.onProductPurchaseSuccess(purchase.asDetailedPurchase())
-                    } else {
-                        billingProcessesListener?.onProductPurchaseError(BillingError.from(it), purchase.asDetailedPurchase())
-                    }
-                } ?: billingProcessesListener?.onProductPurchaseError(BillingError.Unavailable, purchase.asDetailedPurchase())
-            } catch (e: Exception) {
-                billingProcessesListener?.onProductPurchaseError(
-                    BillingError.Unknown(BillingClient.BillingResponseCode.ERROR),
-                    purchase.asDetailedPurchase()
-                )
-            }
+        when (purchase.purchaseState) {
+            Purchase.PurchaseState.PENDING ->
+                billingProcessesListener?.onProductPurchasePending(purchase.asDetailedPurchase())
 
-            /* Non-Consumable Purchases (One-time only purchases)
-            if (!purchase.isAcknowledged) {
-                val acknowledgePurchaseParams =
-                    AcknowledgePurchaseParams.newBuilder()
-                        .setPurchaseToken(purchase.purchaseToken)
-                        .build()
-                try {
-                    billingClient?.acknowledgePurchase(acknowledgePurchaseParams) {
-                        if (it.responseCode == BillingClient.BillingResponseCode.OK) {
-                            billingProcessesListener?.onProductPurchaseSuccess(purchase.asDetailedPurchase())
-                        } else {
-                            billingProcessesListener?.onProductPurchaseError(BillingError.from(it), purchase.asDetailedPurchase())
-                        }
-                    } ?: {
-                        billingProcessesListener?.onProductPurchaseError(BillingError.Unavailable, purchase.asDetailedPurchase())
-                    }()
-                } catch (e: Exception) {
-                    billingProcessesListener?.onProductPurchaseError(
-                        BillingError.Unknown(BillingClient.BillingResponseCode.ERROR),
-                        purchase.asDetailedPurchase()
-                    )
-                }
-            }
-            */
+            Purchase.PurchaseState.PURCHASED -> finishPurchase(purchase, isSubscription)
         }
     }
+
+    private suspend fun finishPurchase(purchase: Purchase, isSubscription: Boolean) {
+        if (isSubscription && purchase.isAcknowledged) return
+        val detailedPurchase = purchase.asDetailedPurchase()
+        val result = try {
+            withContext(IO) {
+                if (isSubscription) {
+                    billingClient?.acknowledgePurchase(
+                        AcknowledgePurchaseParams.newBuilder()
+                            .setPurchaseToken(purchase.purchaseToken)
+                            .build()
+                    )
+                } else {
+                    billingClient?.consumePurchase(
+                        ConsumeParams.newBuilder()
+                            .setPurchaseToken(purchase.purchaseToken)
+                            .build()
+                    )?.billingResult
+                }
+            }
+        } catch (e: Exception) {
+            billingProcessesListener?.onProductPurchaseError(
+                BillingError.Unknown(BillingClient.BillingResponseCode.ERROR), detailedPurchase
+            )
+            return
+        }
+        when {
+            result == null ->
+                billingProcessesListener?.onProductPurchaseError(
+                    BillingError.Unavailable, detailedPurchase
+                )
+
+            result.responseCode == BillingClient.BillingResponseCode.OK ->
+                billingProcessesListener?.onProductPurchaseSuccess(detailedPurchase)
+
+            else ->
+                billingProcessesListener?.onProductPurchaseError(
+                    BillingError.from(result), detailedPurchase
+                )
+        }
+    }
+
+    private fun isSubscription(purchase: Purchase): Boolean =
+        purchase.products.any { productId ->
+            subscriptionsProductDetails.any { it.productId == productId }
+        }
 
     override fun onBillingSetupFinished(billingResult: BillingResult) {
         billingClientReadyData.postValue(billingResult.responseCode == BillingClient.BillingResponseCode.OK)
@@ -249,7 +270,7 @@ class BillingViewModel(application: Application) : AndroidViewModel(application)
                 if (purchases.isNullOrEmpty()) return
                 viewModelScope.launch {
                     purchases.forEach {
-                        handlePurchase(it)
+                        handlePurchase(it, isSubscription(it))
                     }
                 }
                 loadPastPurchases()

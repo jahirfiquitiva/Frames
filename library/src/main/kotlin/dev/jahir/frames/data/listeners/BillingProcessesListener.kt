@@ -12,5 +12,6 @@ interface BillingProcessesListener {
     fun onInAppPurchasesHistoryUpdated(inAppPurchasesHistory: List<DetailedPurchaseRecord>) {}
     fun onSubscriptionsPurchasesHistoryUpdated(subscriptionsPurchasesHistory: List<DetailedPurchaseRecord>) {}
     fun onProductPurchaseSuccess(purchase: DetailedPurchaseRecord? = null)
+    fun onProductPurchasePending(purchase: DetailedPurchaseRecord? = null) {}
     fun onProductPurchaseError(error: BillingError, purchase: DetailedPurchaseRecord? = null)
 }

@@ -121,6 +121,16 @@ abstract class BaseBillingActivity<out P : Preferences> : BaseLicenseCheckerActi
         purchasesDialog?.show()
     }
 
+    override fun onProductPurchasePending(purchase: DetailedPurchaseRecord?) {
+        dismissDialogs()
+        purchasesDialog = mdDialog {
+            title(R.string.donate_pending_title)
+            message(R.string.donate_pending_content)
+            positiveButton(android.R.string.ok)
+        }
+        purchasesDialog?.show()
+    }
+
     override fun onProductPurchaseError(error: BillingError, purchase: DetailedPurchaseRecord?) {
         dismissDialogs()
         purchasesDialog = mdDialog {
