@@ -22,7 +22,10 @@ import dev.jahir.frames.extensions.context.dataCacheSize
 import dev.jahir.frames.extensions.context.getAppName
 import dev.jahir.frames.extensions.context.hasNotificationsPermission
 import dev.jahir.frames.extensions.context.openLink
+import dev.jahir.frames.extensions.context.restartApp
 import dev.jahir.frames.extensions.fragments.mdDialog
+import dev.jahir.frames.extensions.fragments.message
+import dev.jahir.frames.extensions.fragments.negativeButton
 import dev.jahir.frames.extensions.fragments.positiveButton
 import dev.jahir.frames.extensions.fragments.preferences
 import dev.jahir.frames.extensions.fragments.singleChoiceItems
@@ -156,9 +159,17 @@ open class SettingsFragment : BasePreferenceFragment() {
         clearCachePref?.summary =
             string(R.string.clear_data_cache_summary, context?.dataCacheSize ?: "")
         clearCachePref?.setOnClickListener {
-            context?.clearDataAndCache()
-            clearCachePref.summary =
-                string(R.string.clear_data_cache_summary, context?.dataCacheSize ?: "")
+            showDialog {
+                title(R.string.clear_data_cache)
+                message(R.string.clear_data_cache_confirm)
+                positiveButton(R.string.clear) {
+                    this@SettingsFragment.context?.run {
+                        clearDataAndCache()
+                        restartApp()
+                    }
+                }
+                negativeButton(android.R.string.cancel)
+            }
         }
 
         val notificationsPrefs = findPreference<SwitchPreferenceCompat?>("notifications")

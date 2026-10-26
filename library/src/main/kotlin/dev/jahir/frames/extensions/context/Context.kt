@@ -341,6 +341,16 @@ fun Context.clearDataAndCache() {
     clearCache()
 }
 
+/**
+ * Starts the app again in a new process. Used after its data is deleted, so the database and
+ * preferences that are still open in memory are not used again.
+ */
+fun Context.restartApp() {
+    val launchIntent = packageManager.getLaunchIntentForPackage(packageName) ?: return
+    startActivity(Intent.makeRestartActivityTask(launchIntent.component))
+    Runtime.getRuntime().exit(0)
+}
+
 fun Context.clearCache() {
     try {
         cacheDir?.deleteEverything()
