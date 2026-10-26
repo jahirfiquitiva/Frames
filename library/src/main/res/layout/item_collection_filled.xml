@@ -14,10 +14,12 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center" />
 
+    <!-- The height comes from heightDivider. A fixed layout height instead of wrap_content lets
+         Coil read the measured height, so images already in memory are reused -->
     <dev.jahir.frames.ui.widgets.LandscapeImageView
         android:id="@+id/wallpaper_image"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
         android:scaleType="centerCrop"
         app:heightDivider="@dimen/heightDivider" />
 
