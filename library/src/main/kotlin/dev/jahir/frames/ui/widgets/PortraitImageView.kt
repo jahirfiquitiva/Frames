@@ -95,7 +95,7 @@ open class PortraitImageView @JvmOverloads constructor(
 
     private fun updateGradientParams() {
         val textsHeight: Int = try {
-            (parent?.parent as? ViewGroup)
+            (parent as? ViewGroup)
                 ?.findViewById<View?>(R.id.wallpaper_details_background)
                 ?.measuredHeight ?: 0
         } catch (e: Exception) {
