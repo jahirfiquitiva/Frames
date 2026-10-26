@@ -5,10 +5,8 @@ import android.os.Bundle
 import android.view.MenuItem
 import dev.jahir.frames.R
 import dev.jahir.frames.data.Preferences
-import dev.jahir.frames.data.models.Collection
 import dev.jahir.frames.extensions.context.string
 import dev.jahir.frames.extensions.resources.hasContent
-import dev.jahir.frames.extensions.utils.parcelable
 import dev.jahir.frames.extensions.views.gone
 import dev.jahir.frames.ui.activities.base.BaseChangelogDialogActivity
 import dev.jahir.frames.ui.fragments.WallpapersFragment
@@ -21,7 +19,6 @@ open class CollectionActivity : BaseChangelogDialogActivity<Preferences>() {
         WallpapersFragment.create(canModifyFavorites = canModifyFavorites())
     }
 
-    private var collection: Collection? = null
     private var collectionName: String = ""
     private var favoritesModified: Boolean = false
 
@@ -36,7 +33,6 @@ open class CollectionActivity : BaseChangelogDialogActivity<Preferences>() {
             it.setDisplayShowHomeEnabled(true)
         }
 
-        collection = intent?.extras?.parcelable(COLLECTION_KEY)
         collectionName = intent?.extras?.getString(COLLECTION_NAME_KEY, "") ?: ""
         if (!collectionName.hasContent()) {
             finish()
@@ -44,12 +40,14 @@ open class CollectionActivity : BaseChangelogDialogActivity<Preferences>() {
         }
         wallpapersFragment.setCollectionName(collectionName)
 
-        supportActionBar?.title = collection?.displayName ?: collectionName
+        supportActionBar?.title =
+            intent?.extras?.getString(COLLECTION_DISPLAY_NAME_KEY)?.takeIf { it.hasContent() }
+                ?: collectionName
 
         wallpapersViewModel.observeCollections(this) {
             val rightCollection = try {
                 it.getOrNull(it.indexOfFirst { coll ->
-                    coll.name == (collection?.name ?: collectionName)
+                    coll.name == collectionName
                 })
             } catch (e: Exception) {
                 null
@@ -108,7 +106,7 @@ open class CollectionActivity : BaseChangelogDialogActivity<Preferences>() {
 
     companion object {
         internal const val REQUEST_CODE = 11
-        internal const val COLLECTION_KEY = "collection"
+        internal const val COLLECTION_DISPLAY_NAME_KEY = "collection_display_name"
         internal const val COLLECTION_NAME_KEY = "collection_name"
     }
 }

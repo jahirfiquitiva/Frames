@@ -55,8 +55,10 @@ open class CollectionsFragment : BaseFramesFragment<Collection>() {
     open fun onClicked(collection: Collection) {
         val intent = getTargetActivityIntent()
             .apply {
-                putExtra(CollectionActivity.COLLECTION_KEY, collection)
+                // Names only: the whole collection, with every wallpaper, can go over the size
+                // limit for intents, and CollectionActivity loads the wallpapers again anyway
                 putExtra(CollectionActivity.COLLECTION_NAME_KEY, collection.name)
+                putExtra(CollectionActivity.COLLECTION_DISPLAY_NAME_KEY, collection.displayName)
             }
         try {
             openActivityLauncher?.launch(intent)
