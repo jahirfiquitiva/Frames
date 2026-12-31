@@ -247,8 +247,8 @@ class BillingViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private fun isSubscription(purchase: Purchase): Boolean =
-        purchase.products.any { productId ->
-            subscriptionsProductDetails.any { it.productId == productId }
+        purchase.productsList.any { product ->
+            subscriptionsProductDetails.any { it.productId == product.productId }
         }
 
     override fun onBillingSetupFinished(billingResult: BillingResult) {

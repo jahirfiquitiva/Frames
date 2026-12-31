@@ -21,7 +21,8 @@ data class InternalDetailedPurchaseRecord(
     val isAsync: Boolean = false
 ) {
     val sku: String?
-        get() = originalPurchaseRecord?.products?.firstOrNull() ?: pseudoDetailedRecord?.productId
+        get() = originalPurchaseRecord?.productsList?.firstOrNull()?.productId
+            ?: pseudoDetailedRecord?.productId
 
     val productId: String?
         get() = sku
@@ -30,7 +31,10 @@ data class InternalDetailedPurchaseRecord(
         get() = originalPurchaseRecord?.developerPayload
 
     val isAutoRenewing: Boolean?
-        get() = originalPurchaseRecord?.isAutoRenewing ?: pseudoDetailedRecord?.autoRenewing
+        get() =
+            originalPurchaseRecord?.let {
+                it.productsList.firstOrNull()?.isAutoRenewing ?: false
+            } ?: pseudoDetailedRecord?.autoRenewing
 
     val isAcknowledged: Boolean?
         get() = originalPurchaseRecord?.isAcknowledged ?: pseudoDetailedRecord?.acknowledged
