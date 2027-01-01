@@ -61,6 +61,10 @@ class BillingViewModel(application: Application) : AndroidViewModel(application)
     val isBillingClientReady: Boolean
         get() = billingClientReadyData.value == true && billingClient != null
 
+    // Play can report a purchase again while it is being finished, and consuming it twice fails.
+    // Only used from the main thread
+    private val handledPurchaseTokens: MutableSet<String> = mutableSetOf()
+
     fun initialize() {
         billingClient = BillingClient
             .newBuilder(context)
@@ -207,6 +211,7 @@ class BillingViewModel(application: Application) : AndroidViewModel(application)
 
     private suspend fun finishPurchase(purchase: Purchase, isSubscription: Boolean) {
         if (isSubscription && purchase.isAcknowledged) return
+        if (!handledPurchaseTokens.add(purchase.purchaseToken)) return
         val detailedPurchase = purchase.asDetailedPurchase()
         val result = try {
             withContext(IO) {
@@ -225,11 +230,15 @@ class BillingViewModel(application: Application) : AndroidViewModel(application)
                 }
             }
         } catch (e: Exception) {
+            handledPurchaseTokens.remove(purchase.purchaseToken)
             billingProcessesListener?.onProductPurchaseError(
                 BillingError.Unknown(BillingClient.BillingResponseCode.ERROR), detailedPurchase
             )
             return
         }
+        // Forgotten after a failure, so the next time purchases load it is tried again
+        if (result?.responseCode != BillingClient.BillingResponseCode.OK)
+            handledPurchaseTokens.remove(purchase.purchaseToken)
         when {
             result == null ->
                 billingProcessesListener?.onProductPurchaseError(
