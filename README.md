@@ -3,7 +3,7 @@
 Frames
 ======
 
-![API](https://img.shields.io/badge/API-21%2B-34bf49.svg)
+![API](https://img.shields.io/badge/API-24%2B-34bf49.svg)
 [![GitHub Release](https://img.shields.io/github/v/release/jahirfiquitiva/Frames?label=Frames&sort=semver)](https://github.com/jahirfiquitiva/Frames/releases/latest)
 [![Build Status](https://github.com/jahirfiquitiva/Frames/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/jahirfiquitiva/Frames/actions/workflows/build.yml)
 [![Crowdin](https://badges.crowdin.net/Frames/localized.svg)](https://crowdin.com/project/Frames/invite)
@@ -75,11 +75,11 @@ Free, feature-rich, easily customizable Android dashboard for wallpapers apps
 - Credits section.
 - Settings section with these options:
 	- Option to change app theme (Light, Dark, System, AMOLED).
-	- Option to color navigation bar (Lollipop+).
+	- Option to color navigation bar.
 	- Option to clear app cache.
 - Tablet layouts.
 - Lots of customizations.
-- Works with Android 5.0 and newer.
+- Works with Android 7.0 and newer.
 
 ## Help translating
 
