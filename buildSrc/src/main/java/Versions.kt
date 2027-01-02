@@ -2,9 +2,9 @@
 
 object Versions {
     // Plugins
-    const val gradle = "9.4.0"
-    const val kotlin = "2.4.20"
-    const val ksp = "2.3.6"
+    const val gradle = "9.5.3"
+    const val kotlin = "2.5.0"
+    const val ksp = "2.3.16"
 
     // OneSignal
     const val oneSignal = "4.8.12"
@@ -15,5 +15,5 @@ object Versions {
     const val buildTools = "37.0.0"
 
     // Frames
-    const val frames = "3.8.0"
+    const val frames = "3.8.1"
 }

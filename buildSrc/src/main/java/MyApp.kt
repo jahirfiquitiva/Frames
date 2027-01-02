@@ -2,6 +2,6 @@
 
 object MyApp {
     const val appId = "dev.jahir.frames.app"
-    const val version = 380
-    const val versionName = "3.8.0"
+    const val version = 381
+    const val versionName = "3.8.1"
 }
